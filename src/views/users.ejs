@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - Kizuna Rail</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #f2f2f2; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    button { padding: 6px 12px; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <h1>User Admin</h1>
+  <p>Users are sorted by username A-Z. Showing 10 per page.</p>
+
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="Search name, username, or email">
+    <select id="roleFilter">
+      <option value="">All Roles</option>
+      <option value="admin">admin</option>
+      <option value="user">user</option>
+    </select>
+    <button id="searchBtn">Search</button>
+    <button id="clearBtn">Clear</button>
+  </div>
+
+  <p id="resultInfo">Loading...</p>
+
+  <table>
+    <thead>
+      <tr><th>Display Name</th><th>Username</th><th>Email</th><th>Role</th></tr>
+    </thead>
+    <tbody id="usersBody"></tbody>
+  </table>
+
+  <div class="controls" style="margin-top: 15px;">
+    <button id="prevBtn">Previous</button>
+    <span id="pageInfo"></span>
+    <button id="nextBtn">Next</button>
+  </div>
+
+  <script>
+    let currentPage = 1;
+    const limit = 10;
+    let totalPages = 1;
+
+    async function loadUsers() {
+      const search = document.getElementById('searchInput').value.trim();
+      const role = document.getElementById('roleFilter').value;
+      const params = new URLSearchParams({ page: currentPage, limit });
+      if (search) params.set('search', search);
+      if (role) params.set('role', role);
+      const res = await fetch('/api/users?' + params.toString());
+      const result = await res.json();
+      const tbody = document.getElementById('usersBody');
+      tbody.innerHTML = '';
+      if (!result.data || result.data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4">No users found.</td></tr>';
+      } else {
+        result.data.forEach(u => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${u.displayName || ''}</td><td>${u.username || ''}</td><td>${u.email || ''}</td><td>${u.role || ''}</td>`;
+          tbody.appendChild(tr);
+        });
+      }
+      totalPages = result.pagination.totalPages || 1;
+      document.getElementById('pageInfo').textContent = `Page ${result.pagination.page} of ${totalPages} - Total: ${result.pagination.total}`;
+      document.getElementById('resultInfo').textContent = result.pagination.total + ' users found.';
+      document.getElementById('prevBtn').disabled = currentPage <= 1;
+      document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => { if (currentPage > 1) { currentPage--; loadUsers(); } });
+    document.getElementById('nextBtn').addEventListener('click', () => { if (currentPage < totalPages) { currentPage++; loadUsers(); } });
+    document.getElementById('searchBtn').addEventListener('click', () => { currentPage = 1; loadUsers(); });
+    document.getElementById('clearBtn').addEventListener('click', () => { document.getElementById('searchInput').value = ''; document.getElementById('roleFilter').value = ''; currentPage = 1; loadUsers(); });
+    document.getElementById('searchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { currentPage = 1; loadUsers(); } });
+    loadUsers();
+  </script>
+</body>
+</html>
