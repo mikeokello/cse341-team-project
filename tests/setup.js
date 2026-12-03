@@ -1,10 +1,14 @@
-import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
+import 'dotenv/config';
+import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { closeDb, connectToDb, getDb } from '../src/db/connect.js';
 import { initializeDatabase } from '../src/db/initialize.js';
 
-const connectionString = inject('MONGODB_TEST_URI');
-
 beforeAll(async () => {
+  // Use your existing Atlas URI from .env
+  const connectionString = process.env.MONGODB_URI || process.env.MONGODB_TEST_URI;
+  if (!connectionString) {
+    throw new Error('MONGODB_URI not found in .env - add it to run tests');
+  }
   await connectToDb({
     connectionString,
     databaseName: 'kizuna-rail-test'

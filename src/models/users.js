@@ -8,8 +8,8 @@ function getCollection() {
 
 export function toPublicUser(user) {
     if (!user) return null;
-    const { passwordHash, password, ...publicUser } = user;
-    return publicUser;
+    const { passwordHash, password, _id, ...rest } = user;
+    return { id: String(_id), ...rest };
 }
 
 export async function verifyPassword(plainPassword, passwordHash) {
@@ -48,7 +48,7 @@ export async function createUser(userData) {
         updatedAt: new Date()
     };
     const result = await getCollection().insertOne(newUser);
-    return { ...newUser, _id: result.insertedId };
+    return { ...newUser, _id: result.insertedId, id: String(result.insertedId) };
 }
 
 export async function getAllUsers() {
